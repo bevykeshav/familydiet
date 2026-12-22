@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Family Diet Daily Tracker</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#17212b;--muted:#64748b;--line:#e5eaf0;--green:#16845b;--blue:#2563eb;--orange:#c56a13}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:#153c32;color:white;padding:20px max(16px,calc((100% - 1100px)/2))}
+header h1{margin:0;font-size:22px}header p{margin:5px 0 0;color:#d1e7dd;font-size:13px}
+main{max-width:1100px;margin:18px auto;padding:0 14px 50px}
+.top{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:14px}.field{display:flex;flex-direction:column;gap:5px}.field label{font-size:12px;color:var(--muted);font-weight:650}
+select,input,button{font:inherit;border:1px solid var(--line);border-radius:10px;padding:10px;background:white;color:var(--ink)}
+button{cursor:pointer;font-weight:650}.primary{background:var(--green);color:white;border-color:var(--green)}.subtle{background:#eef5f1;color:#185b43}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.stat,.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.stat small{color:var(--muted)}.stat strong{display:block;font-size:23px;margin-top:4px}.stat em{font-style:normal;font-size:12px;color:var(--muted)}
+.progress{height:8px;background:#edf1f4;border-radius:10px;overflow:hidden;margin-top:9px}.progress span{display:block;height:100%;background:var(--green);width:0}
+.cols{display:grid;grid-template-columns:1.15fr .85fr;gap:14px;margin-top:14px}.panel h2{font-size:17px;margin:0 0 12px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.tabs button{padding:8px 12px}.tabs .active{background:#153c32;color:#fff;border-color:#153c32}
+.meal{border:1px solid var(--line);border-radius:12px;margin:10px 0;overflow:hidden}.meal h3{margin:0;padding:10px 12px;background:#f7faf8;font-size:14px}
+.food{display:grid;grid-template-columns:22px 1fr 95px 70px;gap:8px;align-items:center;padding:9px 12px;border-top:1px solid var(--line);font-size:13px}
+.food input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:var(--green)}.food input[type=number]{width:82px;padding:6px}.food small{display:block;color:var(--muted)}
+.food.done{background:#f1faf5}.food.done .fname{text-decoration:line-through;color:#64748b}
+.vitamins{display:grid;grid-template-columns:1fr 1fr;gap:8px}.vit{border:1px solid var(--line);border-radius:10px;padding:9px;font-size:12px}.vit b{display:block;font-size:13px}.yes{color:var(--green)}.no{color:var(--orange)}
+.note{font-size:12px;color:var(--muted);line-height:1.5}.personline{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+footer{margin-top:14px;color:var(--muted);font-size:12px}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.cols{grid-template-columns:1fr}.food{grid-template-columns:22px 1fr 82px 60px;padding:8px}.food input[type=number]{width:72px}}
+</style></head>
+<body>
+<header><h1>Family Diet — Daily Tracker</h1><p>Aaj kya banana hai • kis ko kitna dena hai • calories, macros aur vitamin-source tracking</p></header>
+<main>
+<div class="top">
+ <div class="field"><label>Date</label><input type="date" id="date"></div>
+ <div class="field"><label>Diet day</label><select id="day"><option value="1">Day 1 — Dal + Soya + Chana</option><option value="2">Day 2 — Chana + Dal</option><option value="3">Day 3 — Rajma + Soya</option><option value="4">Day 4 — Rice + Soya + Chana</option><option value="5">Day 5 — Chole + Soya</option><option value="6">Day 6 — Ragi + Dal + Chana</option><option value="7">Day 7 — Chicken</option></select></div>
+ <div class="field"><label>Track member</label><select id="person"><option>Tum</option><option>Bhai</option><option>Papa</option><option>Bhabhi</option><option>Mummy</option></select></div>
+ <button class="subtle" id="reset">Aaj ka log reset</button>
+ <button class="primary" id="sync">Google Sheets Sync</button>
+</div>
+<div class="grid">
+ <div class="stat"><small>Calories consumed</small><strong id="kcal">0</strong><em id="targetText">Target 1500 kcal</em><div class="progress"><span id="kbar"></span></div></div>
+ <div class="stat"><small>Calories remaining</small><strong id="remain">1500</strong><em>Target − consumed</em></div>
+ <div class="stat"><small>Protein</small><strong id="protein">0 g</strong><em id="proteinGoal">Goal 100 g</em><div class="progress"><span id="pbar"></span></div></div>
+ <div class="stat"><small>Fat / Carbs</small><strong id="fatcarb">0 / 0 g</strong><em>Estimated totals</em></div>
+</div>
+<div class="cols">
+<section class="panel"><h2 id="menuTitle">Aaj ka menu</h2><div class="tabs"><button class="active" data-meal="all">All meals</button><button data-meal="Breakfast">Breakfast</button><button data-meal="Lunch">Lunch</button><button data-meal="Dinner">Dinner</button></div><div id="menu"></div>
+<p class="note">Checkbox tab tick karo jab food member ko de diya/khila diya ho. Quantity editable hai. Estimates recipe, oil, brand aur cooked/raw weight se badlenge.</p></section>
+<section class="panel"><h2>Vitamin & mineral sources — aaj</h2><div class="vitamins" id="vitamins"></div><h2 style="margin-top:18px">Family serving checklist</h2><div id="family"></div><p class="note">Vitamin ka status food source ke menu mein shamil hone par based hai—100% daily requirement poori hone ka proof nahi. Vitamin D is plan ka common weak point hai.</p></section>
+</div>
+<div id="syncStatus" class="note" style="margin-top:10px">Google Sheets: abhi connect nahi hai. Apps Script mein deploy karne ke baad Sync dabayein.</div>
+<footer>Data pehle isi browser/device mein save hota hai. Sync ke baad Google Sheet mein bhi rahega. Har date aur diet-day ka log alag rehta hai. Daily calorie targets: Tum 1500, Bhai 1900, Papa 1700, Bhabhi 1500, Mummy 1500 kcal. Ye targets approximate hain.</footer>
+</main>
+<script>
+const people={Tum:{target:1500,protein:100},Bhai:{target:1900,protein:110},Papa:{target:1700,protein:95},Bhabhi:{target:1500,protein:85},Mummy:{target:1500,protein:85}};
+const factors={Tum:1,Bhai:1.25,Papa:1.1,Bhabhi:1,Mummy:1};
+const db={
+"Egg":{k:72,p:6.3,f:4.8,c:.4,v:["B2","B5","B7","B12","D","A"]},
+"Daliya":{k:3.5,p:.12,f:.03,c:.72,v:["B1","B3","B5","B6","B9","Iron","Magnesium"]},
+"Ragi":{k:3.36,p:.07,f:.02,c:.72,v:["Calcium","Iron","B1"]},
+"Milk":{k:.62,p:.032,f:.033,c:.048,v:["B2","B12","Calcium","B5"]},
+"Banana":{k:89,p:1.1,f:.3,c:23,v:["B6","C","Potassium"]},
+"Guava":{k:68,p:2.6,f:1,c:14,v:["C","A","Folate"]},
+"Papaya":{k:.43,p:.005,f:.003,c:.11,v:["A","C","Folate"]},
+"Cooked dal":{k:1.16,p:.09,f:.004,c:.20,v:["B1","B6","B9","Iron","Magnesium","Zinc"]},
+"Kala chana cooked":{k:1.64,p:.089,f:.027,c:.27,v:["B1","B6","B9","Iron","Magnesium","Zinc"]},
+"Chole cooked":{k:1.64,p:.089,f:.027,c:.27,v:["B1","B6","B9","Iron","Magnesium","Zinc"]},
+"Rajma cooked":{k:1.27,p:.087,f:.005,c:.23,v:["B1","B9","Iron","Magnesium","Potassium"]},
+"Soya dry":{k:3.45,p:.52,f:.01,c:.33,v:["B1","B2","B6","Folate","Iron","Calcium","Magnesium"]},
+"Roti":{k:3.3,p:.10,f:.02,c:.68,v:["B1","B3","B9","Iron","Magnesium"]},
+"Seasonal sabzi":{k:.65,p:.02,f:.01,c:.12,v:["A","C","K","Folate","Potassium"]},
+"Mixed vegetables":{k:.65,p:.02,f:.01,c:.12,v:["A","C","K","Folate","Potassium"]},
+"Vegetables":{k:.65,p:.02,f:.01,c:.12,v:["A","C","K","Folate","Potassium"]},
+"Green vegetable":{k:.55,p:.025,f:.01,c:.10,v:["A","C","K","Folate","Iron"]},
+"Dahi":{k:.61,p:.035,f:.033,c:.047,v:["B2","B12","Calcium"]},
+"Rice cooked":{k:1.3,p:.027,f:.003,c:.28,v:["B1"]},
+"Orange/Mosambi":{k:62,p:1.2,f:.2,c:15,v:["C","Folate"]},
+"Flaxseed":{k:5.34,p:.18,f:.42,c:.29,v:["E","B1","Magnesium","Omega-3"]},
+"Chicken cooked, skinless":{k:1.65,p:.31,f:.036,c:0,v:["B3","B6","B12","Selenium","Zinc"]},
+"Palak + tomato":{k:.5,p:.025,f:.006,c:.08,v:["A","C","K","Folate","Iron"]},
+"Salad + lemon":{k:35,p:1.5,f:.3,c:7,v:["C","A","K","Folate"]}
+};
+const days={
+1:{title:"Dal + Soya + Chana",meals:{Breakfast:[["Egg",2,"piece"],["Daliya",40,"g"],["Milk",150,"ml"],["Banana",1,"piece"]],Lunch:[["Cooked dal",200,"g"],["Roti",2,"piece"],["Seasonal sabzi",250,"g"],["Dahi",100,"g"]],Dinner:[["Soya dry",40,"g"],["Kala chana cooked",100,"g"],["Roti",1,"piece"],["Vegetables",250,"g"],["Seasonal fruit",1,"piece"]]}},
+2:{title:"Chana + Dal",meals:{Breakfast:[["Egg",2,"piece"],["Daliya",40,"g"],["Milk",150,"ml"],["Guava",1,"piece"]],Lunch:[["Kala chana cooked",150,"g"],["Roti",2,"piece"],["Mixed vegetables",250,"g"],["Dahi",100,"g"]],Dinner:[["Cooked dal",200,"g"],["Roti",1,"piece"],["Vegetables",250,"g"],["Dahi",100,"g"],["Banana",1,"piece"]]}},
+3:{title:"Rajma + Soya",meals:{Breakfast:[["Egg",2,"piece"],["Ragi",40,"g"],["Milk",150,"ml"],["Banana",1,"piece"]],Lunch:[["Rajma cooked",200,"g"],["Roti",2,"piece"],["Vegetables",250,"g"],["Dahi",100,"g"]],Dinner:[["Soya dry",40,"g"],["Roti",1,"piece"],["Vegetables",250,"g"],["Dahi",100,"g"],["Guava",1,"piece"]]}},
+4:{title:"Rice + Soya + Chana",meals:{Breakfast:[["Egg",2,"piece"],["Daliya",40,"g"],["Milk",150,"ml"],["Papaya",200,"g"]],Lunch:[["Rice cooked",150,"g"],["Soya dry",40,"g"],["Vegetables",250,"g"],["Dahi",100,"g"]],Dinner:[["Kala chana cooked",150,"g"],["Roti",1,"piece"],["Green vegetable",250,"g"],["Dahi",100,"g"],["Banana",1,"piece"]]}},
+5:{title:"Chole + Soya",meals:{Breakfast:[["Egg",2,"piece"],["Daliya",40,"g"],["Milk",150,"ml"],["Guava",1,"piece"]],Lunch:[["Chole cooked",150,"g"],["Roti",2,"piece"],["Vegetables",250,"g"],["Dahi",100,"g"]],Dinner:[["Soya dry",40,"g"],["Roti",1,"piece"],["Vegetables",250,"g"],["Dahi",100,"g"],["Orange/Mosambi",1,"piece"]]}},
+6:{title:"Ragi + Dal + Chana",meals:{Breakfast:[["Ragi",40,"g"],["Egg",2,"piece"],["Milk",150,"ml"],["Banana",1,"piece"],["Flaxseed",10,"g"]],Lunch:[["Cooked dal",200,"g"],["Roti",2,"piece"],["Vegetables",250,"g"],["Dahi",100,"g"]],Dinner:[["Kala chana cooked",150,"g"],["Roti",1,"piece"],["Green vegetable",250,"g"],["Dahi",100,"g"],["Seasonal fruit",1,"piece"]]}},
+7:{title:"Chicken Non-Veg Day",meals:{Breakfast:[["Egg",2,"piece"],["Daliya",40,"g"],["Milk",150,"ml"],["Papaya",200,"g"],["Flaxseed",10,"g"]],Lunch:[["Cooked dal",200,"g"],["Roti",2,"piece"],["Palak + tomato",250,"g"],["Dahi",100,"g"]],Dinner:[["Chicken cooked, skinless",120,"g"],["Roti",1,"piece"],["Mixed vegetables",250,"g"],["Salad + lemon",1,"plate"]]}}
+};
+const seasonal={k:80,p:1,f:.3,c:20,v:["A","C","Folate"]};
+let activeMeal="all",state={};
+const $=id=>document.getElementById(id);
+const today=()=>new Date().toISOString().slice(0,10);
+$("date").value=today();
+function key(){return `diet-${$("date").value}-day${$("day").value}`;}
+function load(){try{state=JSON.parse(localStorage.getItem(key())||"{}")}catch{state={}}}
+function save(){localStorage.setItem(key(),JSON.stringify(state));}
+function setSyncStatus(msg){$("syncStatus").textContent=msg;}
+function makeSyncRows(){const date=$("date").value,dayNo=$("day").value,day=days[dayNo];let rows=[];Object.keys(people).forEach(person=>{Object.entries(day.meals).forEach(([meal,items])=>items.forEach((it,i)=>{const [food,base,unit]=it,id=`${person}-${date}-day${dayNo}-${meal}-${i}`,saved=JSON.parse(localStorage.getItem(`diet-${date}-day${dayNo}`)||"{}")[`${person}-${meal}-${i}`]||{};const qty=saved.qty??amountForForPerson(base,person);const done=!!saved.done;const info=itemInfo(food,qty);rows.push({id,date,day:dayNo,dayTitle:day.title,person,meal,food,quantity:qty,unit,served:done,calories:done?info.k:0,protein:done?info.p:0,fat:done?info.f:0,carbs:done?info.c:0,vitaminSources:done?info.v.join(", "):"",updatedAt:new Date().toISOString()});}));});return rows;}
+function amountForForPerson(base,person){return Math.round(base*factors[person]*10)/10;}
+function syncToSheet(){if(!(window.google&&google.script&&google.script.run)){setSyncStatus("Google Sheets sync ke liye app ko Apps Script Web App ke andar open karein. Local HTML file se direct sync nahi chalega.");return;}const rows=makeSyncRows();setSyncStatus("Sync ho raha hai… "+rows.length+" records");google.script.run.withSuccessHandler(r=>{setSyncStatus(`Sync complete: ${r.inserted} naye, ${r.updated} updated records. Google Sheet: ${r.sheetUrl}`);}).withFailureHandler(err=>{setSyncStatus("Sync failed: "+(err&&err.message?err.message:err)+". Local data safe hai; dobara try karein.");}).syncDietRows(rows);}
+function amountFor(base){return Math.round(base*factors[$("person").value]*10)/10}
+function itemInfo(name,qty){let x=db[name]|| (name==="Seasonal fruit"?seasonal:{k:0,p:0,f:0,c:0,v:[]});let unit=(name==="Egg"||name==="Banana"||name==="Guava"||name==="Orange/Mosambi")?1:1;let mult=qty;return {k:x.k*mult,p:x.p*mult,f:x.f*mult,c:x.c*mult,v:x.v||[]}}
+function render(){
+ load();let day=days[$("day").value],person=$("person").value; $("menuTitle").textContent=`${day.title} — ${person} ko aaj kya dena hai`;
+ let html="",sum={k:0,p:0,f:0,c:0},vits=new Set(),served=0,total=0;
+ Object.entries(day.meals).forEach(([meal,items])=>{if(activeMeal!=="all"&&activeMeal!==meal)return;html+=`<div class="meal"><h3>${meal}</h3>`;
+ items.forEach((it,i)=>{let [name,base,unit]=it;let id=`${person}-${meal}-${i}`,saved=state[id]||{};let qty=saved.qty??amountFor(base),checked=!!saved.done;let calcQty=(name==="Egg"||name==="Banana"||name==="Guava"||name==="Orange/Mosambi")?qty:qty;
+ total++;if(checked){served++;let z=itemInfo(name,calcQty);sum.k+=z.k;sum.p+=z.p;sum.f+=z.f;sum.c+=z.c;z.v.forEach(v=>vits.add(v))}
+ html+=`<div class="food ${checked?"done":""}"><input type="checkbox" data-id="${id}" ${checked?"checked":""}><div class="fname"><b>${name==="Seasonal fruit"?"Seasonal fruit":name}</b><small>Plan: ${amountFor(base)} ${unit}</small></div><input type="number" min="0" step="1" data-qty="${id}" value="${qty}"><small>${unit}</small></div>`;
+ });html+="</div>"});
+ $("menu").innerHTML=html;
+ $("kcal").textContent=Math.round(sum.k);$("remain").textContent=Math.max(0,Math.round(people[person].target-sum.k));$("targetText").textContent=`Target ${people[person].target} kcal`;
+ $("protein").textContent=Math.round(sum.p)+" g";$("proteinGoal").textContent=`Goal ${people[person].protein} g`;
+ $("fatcarb").textContent=`${Math.round(sum.f)} / ${Math.round(sum.c)} g`;
+ $("kbar").style.width=Math.min(100,sum.k/people[person].target*100)+"%";$("pbar").style.width=Math.min(100,sum.p/people[person].protein*100)+"%";
+ renderVitamins(vits);renderFamily();
+}
+const vitaminList=["A","B1","B2","B3","B5","B6","B7","B9","B12","C","D","E","K","Calcium","Iron","Zinc","Magnesium","Potassium","Iodine"];
+function renderVitamins(got){$("vitamins").innerHTML=vitaminList.map(v=>{let found=got.has(v)||(v==="B9"&&got.has("Folate"));return `<div class="vit"><b class="${found?"yes":"no"}">${found?"✓ Source mila":"○ Source not logged"} — ${v==="B9"?"B9 / Folate":v==="D"?"Vitamin D":v==="E"?"Vitamin E":v==="K"?"Vitamin K":v}</b><span>${v==="D"?"Egg/milk source ho sakta hai, phir bhi daily need uncertain.":found?"Aaj tick kiye food se source count hua.":"Aaj tick kiye foods mein source mark nahi hua."}</span></div>`}).join("")}
+function renderFamily(){let d=days[$("day").value];$("family").innerHTML=Object.keys(people).map(p=>{let count=0,all=0;Object.entries(d.meals).forEach(([m,items])=>items.forEach((it,i)=>{all++;if(state[`${p}-${m}-${i}`]?.done)count++}));return `<div class="personline"><b>${p}</b><span>${count}/${all} items served</span><button class="subtle" data-person="${p}">Open</button></div>`}).join("");}
+$("menu").addEventListener("change",e=>{let id=e.target.dataset.id;if(id){state[id]={...(state[id]||{}),done:e.target.checked};save();render()}let qid=e.target.dataset.qty;if(qid){state[qid]={...(state[qid]||{}),qty:Number(e.target.value)||0};save();render()}});
+$("family").addEventListener("click",e=>{let p=e.target.dataset.person;if(p){$("person").value=p;render()}});
+document.querySelectorAll("[data-meal]").forEach(b=>b.onclick=()=>{activeMeal=b.dataset.meal;document.querySelectorAll("[data-meal]").forEach(x=>x.classList.toggle("active",x===b));render()});
+["date","day","person"].forEach(id=>$(id).addEventListener("change",render));
+$("reset").onclick=()=>{if(confirm("Is date aur diet day ka log reset karna hai?")){localStorage.removeItem(key());render()}};
+$("sync").onclick=syncToSheet;
+render();
+</script></body></html>
